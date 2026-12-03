@@ -261,9 +261,32 @@ function Write-LedgerRow($res) {
   $text = if (Test-Path $Ledger) { [System.IO.File]::ReadAllText((Join-Path $Repo $Ledger)) } else { "" }
   if ($text -and -not $text.EndsWith("`n")) { $text += "`n" }
   [System.IO.File]::WriteAllText((Join-Path $Repo $Ledger), "$text$row`n", (New-Object System.Text.UTF8Encoding $false))
-  $null = Invoke-Git $Repo @("add", "--", $Ledger)
-  $null = Invoke-Git $Repo @("commit", "-m", "Task ${Task}: ledger ($($res.status))", "--", $Ledger)
+  $paths = @($Ledger)
+  if (Add-DocsBacklog $res) { $paths += $Backlog }
+  $null = Invoke-Git $Repo (@("add", "--") + $paths)
+  $null = Invoke-Git $Repo (@("commit", "-m", "Task ${Task}: ledger ($($res.status))", "--") + $paths)
   Write-Host "Ledger: $row" -ForegroundColor DarkGray
+}
+
+# A plan whose D1 put the documentation aside says "**Docs: deferred**": each task's DOCS need is
+# then also kept in runs/DOCS_BACKLOG.md, for a later run to write. True if a row was added.
+$Backlog = "runs/DOCS_BACKLOG.md"
+function Add-DocsBacklog($res) {
+  $need = (($res.docs -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join " ")
+  if (-not $need -or $need -match "^(?i)\W*none\b") { return $false }
+  if (-not (Select-String -Path $Plan -Pattern "\*\*Docs:\s*deferred\s*\*\*" -Quiet)) { return $false }
+  $path = Join-Path $Repo $Backlog
+  $text = if (Test-Path $path) { [System.IO.File]::ReadAllText($path) } else {
+    @("# Documentation backlog", "",
+      "Documentation put aside by earlier runs. A row's status is open, done (<run>) or dropped.", "",
+      "| Run | Task | Documentation need | Status |",
+      "| --- | ---- | ------------------ | ------ |", "") -join "`n"
+  }
+  $text = $text.TrimEnd() + "`n"
+  $row = "| $runName | $Task | $($need.Replace('|', '\|')) | open |"
+  [System.IO.File]::WriteAllText($path, "$text$row`n", (New-Object System.Text.UTF8Encoding $false))
+  Write-Host "Documentation put aside: $Backlog" -ForegroundColor DarkGray
+  return $true
 }
 
 # --- Running the session --------------------------------------------------------------------
@@ -396,7 +419,11 @@ function Get-LimitWait([string]$text) {
 function Wait-Seconds([double]$seconds, [string]$why) {
   $until = (Get-Date).AddSeconds($seconds)
   Write-Host "$why Waiting until $($until.ToString('ddd HH:mm')) (Ctrl+C stops the run)." -ForegroundColor Yellow
-  Start-Sleep -Seconds ([int][math]::Ceiling($seconds))
+  # The task board shows this line while the run waits.
+  $waitFile = Join-Path $logDir "waiting.txt"
+  Set-Content -Path $waitFile -Value "$why Waiting until $($until.ToString('ddd HH:mm'))." -Encoding UTF8
+  try { Start-Sleep -Seconds ([int][math]::Ceiling($seconds)) }
+  finally { Remove-Item $waitFile -ErrorAction SilentlyContinue }
 }
 
 function Invoke-Live([string[]]$first) {

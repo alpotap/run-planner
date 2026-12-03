@@ -60,11 +60,12 @@ Rules that only one task needs go in that task, not here.
 runs/
   PROJECT.md                   the project profile (see project-profile.md)
   runner.json                  runner settings: sibling repos, models, effort, tools
+  DOCS_BACKLOG.md              documentation put aside by earlier runs (only once something was deferred)
   <NNN>-<name>/                one folder per run
     PLAN.md                    the plan
     PROGRESS.md                that run's ledger, written by the runner
     ADVERSARY.md               written by the adversary check
-tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_stats.ps1, VERSION
+tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_stats.ps1, show_progress.ps1, VERSION
 .runlogs/<NNN>-<name>/         per-task prompt, event stream and usage.csv (gitignored)
 .runlogs/token_statistics.md   token statistics across all runs, with the trend check
 .runlogs/token_history.csv     one snapshot row per run per refresh; append-only
@@ -80,7 +81,7 @@ tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_st
 - [ ] Table of contents at the top, linking every heading.
 - [ ] Status line says "ready to run", with the revision number.
 - [ ] Every requirement appears in the findings table, with a task id.
-- [ ] Decisions are numbered D1, D2, ...; D1 is the documentation question and is answered; every other decision is answered; every assumption is confirmed. No task says "ask the owner" without a default.
+- [ ] Decisions are numbered D1, D2, ...; D1 is the documentation question and is answered; if it is n, the defer follow-up is answered too (`**Docs: deferred**` or `**Docs: dropped**`); open backlog rows were offered; every other decision is answered; every assumption is confirmed. No task says "ask the owner" without a default.
 - [ ] Every task has its heading in the exact format, `Size`, `Model`, Files with anchors, Accept and one targeted Verify.
 - [ ] Every Haiku task is a recipe: exact places, exact new text or rule, the test place, nothing to decide.
 - [ ] Every S task really is local. Nothing marked S or M needs more than about 100K tokens of context. Heavy tasks are split by area.
@@ -88,5 +89,5 @@ tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_st
 - [ ] Numbered artefacts (migrations, versions) are assigned from the current head.
 - [ ] Facts from earlier runs are written into the tasks, not referenced.
 - [ ] The rules section's heading contains "Rules for every task", and it is short.
-- [ ] Closing phase: gate, walkthrough if users see changes, adversary check, documentation as the last task if D1 = Y.
+- [ ] Closing phase: gate, walkthrough if users see changes, adversary check, documentation as the last task if D1 = Y or backlog rows are taken on.
 - [ ] The run folder has `PLAN.md` and an empty `PROGRESS.md`, and is committed.

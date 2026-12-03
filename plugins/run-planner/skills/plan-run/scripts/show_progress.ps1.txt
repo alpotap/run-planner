@@ -1,0 +1,147 @@
+param(
+  # The run folder's name under runs/.
+  [Parameter(Mandatory=$true)][string]$Run,
+  # The project root. Default: two levels above this script (tools/run-planner/ -> project).
+  [string]$Repo = "",
+  # Print the whole list once and exit.
+  [switch]$Once
+)
+
+# run-planner: the task board. Shows every task number of a run on a few lines, coloured by its
+# state with the current one highlighted, and under them the current task's header line. It is
+# redrawn in place while the run's own output scrolls elsewhere. run_plan.ps1 opens it; it only
+# reads the plan, the ledger and .runlogs/<run>/state.json.
+#
+#   .\tools\run-planner\show_progress.ps1 -Run 002-fixes
+
+$ErrorActionPreference = "Stop"
+if (-not $Repo) { $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
+$Run = Split-Path $Run.TrimEnd("/", "\") -Leaf
+$runDir = Join-Path (Join-Path $Repo "runs") $Run
+$planPath = Join-Path $runDir "PLAN.md"
+$ledgerPath = Join-Path $runDir "PROGRESS.md"
+$logDir = Join-Path (Join-Path $Repo ".runlogs") $Run
+if (-not (Test-Path $planPath)) { Write-Host "No plan at $planPath" -ForegroundColor Red; exit 1 }
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+
+function Get-TaskIds {
+  foreach ($line in Get-Content $planPath -Encoding UTF8) {
+    if ($line -match "^### Task (\d+\.\d+)\b") { $Matches[1] }
+  }
+}
+function Get-Statuses {
+  $s = @{}
+  if (Test-Path $ledgerPath) {
+    foreach ($line in Get-Content $ledgerPath -Encoding UTF8) {
+      if ($line -match "^\|\s*(\d+\.\d+)\s*\|\s*([a-z]+)\s*\|") { $s[$Matches[1]] = $Matches[2] }
+    }
+  }
+  return $s
+}
+function Get-State {
+  try { return (Get-Content (Join-Path $logDir "state.json") -Raw -Encoding UTF8 | ConvertFrom-Json) }
+  catch { return $null }
+}
+
+function New-Part([string]$text, [string]$colour, [bool]$hi = $false) {
+  [pscustomobject]@{ text = $text; colour = $colour; hi = $hi }
+}
+
+# The lines to show, each a list of coloured parts: a summary, the task numbers wrapped to $width,
+# the current task's header and, when there is something to say, a note. $height limits the lines:
+# the numbers then scroll by themselves so the current task stays in view.
+function Get-Board([int]$width, [int]$height) {
+  $ids = @(Get-TaskIds); $status = Get-Statuses; $state = Get-State
+  $running = $false; $current = ""; $label = ""
+  if ($state) {
+    $current = [string]$state.current
+    $label = [string]$state.label
+    $running = ($state.state -eq "running") -and [bool](Get-Process -Id $state.pid -ErrorAction SilentlyContinue)
+  }
+  $done = @($ids | Where-Object { $status[$_] -eq "done" }).Count
+  $blocked = @($ids | Where-Object { $status[$_] -eq "blocked" }).Count
+  $head = "$Run   $($done + $blocked) of $($ids.Count) closed"
+  if ($blocked) { $head += "   $blocked blocked" }
+  $note = ""
+  if (-not $state) { $note = "Not started" }
+  elseif ($state.state -eq "finished") { $note = "Run finished. Press q to close." }
+  elseif (-not $running) { $note = "Run stopped. Rerun it to continue, or press q to close." }
+  else {
+    $waitFile = Join-Path $logDir "waiting.txt"
+    if (Test-Path $waitFile) { $note = [string](Get-Content $waitFile -TotalCount 1 -Encoding UTF8) }
+  }
+
+  # Green: done. Red: blocked. Highlighted: running now. Dark: not part of this run.
+  $lines = New-Object System.Collections.Generic.List[object]
+  $parts = @(New-Part "Tasks:" "Cyan"); $used = 6; $currentLine = 0
+  foreach ($id in $ids) {
+    $colour = "Gray"; $hi = $false
+    if ($status[$id] -eq "done") { $colour = "Green" }
+    elseif ($status[$id] -eq "blocked") { $colour = "Red" }
+    elseif ($id -eq $current) { if ($running) { $hi = $true } else { $colour = "Yellow" } }
+    elseif ($state -and @($state.selected) -notcontains $id) { $colour = "DarkGray" }
+    if ($used + $id.Length + 2 -gt $width -and $used -gt 6) {
+      $lines.Add($parts); $parts = @(New-Part "      " "Gray"); $used = 6
+    }
+    if ($id -eq $current) { $currentLine = $lines.Count }
+    $parts += New-Part " " "Gray"
+    $parts += New-Part $id $colour $hi
+    $used += $id.Length + 1
+  }
+  $lines.Add($parts)
+
+  $room = $height - 3
+  if ($height -gt 0 -and $lines.Count -gt [math]::Max(1, $room)) {
+    $room = [math]::Max(1, $room)
+    $first = [math]::Max(0, [math]::Min($currentLine - [int][math]::Floor($room / 2), $lines.Count - $room))
+    $lines = $lines.GetRange($first, $room)
+  }
+  , @(New-Part $head "Cyan")
+  foreach ($l in $lines) { , @($l) }
+  , @(New-Part $label "Cyan")
+  , @(New-Part $note "Yellow")
+}
+
+# $width 0: no cutting or padding (-Once).
+function Write-Line($parts, [int]$width) {
+  $used = 0
+  foreach ($p in $parts) {
+    $text = $p.text
+    if ($width -gt 0 -and $used + $text.Length -gt $width) { $text = $text.Substring(0, [math]::Max(0, $width - $used)) }
+    $used += $text.Length
+    if ($p.hi) { Write-Host $text -ForegroundColor Black -BackgroundColor Yellow -NoNewline }
+    else { Write-Host $text -ForegroundColor $p.colour -NoNewline }
+  }
+  if ($width -gt $used) { Write-Host (" " * ($width - $used)) -NoNewline }
+}
+
+if ($Once) {
+  foreach ($row in Get-Board 100 0) { Write-Line $row 0; Write-Host "" }
+  exit 0
+}
+
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+Set-Content -Path (Join-Path $logDir "board.pid") -Value $PID -Encoding ASCII
+$lastSize = ""
+Clear-Host
+try {
+  while ($true) {
+    try {
+      $w = [Console]::WindowWidth - 1; $h = [Console]::WindowHeight
+      if ("$w x $h" -ne $lastSize) { Clear-Host; $lastSize = "$w x $h" }
+      $board = @(Get-Board $w $h)
+      [Console]::CursorVisible = $false
+      for ($i = 0; $i -lt [math]::Min($board.Count, $h); $i++) {
+        [Console]::SetCursorPosition(0, $i)
+        Write-Line $board[$i] $w
+      }
+    } catch { }   # a file mid-write or a resize mid-draw: the next pass redraws
+    for ($n = 0; $n -lt 10; $n++) {
+      Start-Sleep -Milliseconds 100
+      if ([Console]::KeyAvailable -and [Console]::ReadKey($true).Key -eq "Q") { exit 0 }
+    }
+  }
+} finally {
+  try { [Console]::CursorVisible = $true } catch { }
+  Remove-Item (Join-Path $logDir "board.pid") -ErrorAction SilentlyContinue
+}

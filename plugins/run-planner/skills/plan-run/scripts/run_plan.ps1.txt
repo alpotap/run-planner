@@ -12,6 +12,8 @@ param(
   [switch]$AllowQuestions,
   # Open the plan's (ATTENDED) tasks as live sessions instead of running them headless.
   [switch]$LiveAttended,
+  # Do not open the task board (the pane or window with the static task list).
+  [switch]$NoBoard,
   [int]$MaxAutoContinue = 3,
   # The project root. Default: two levels above this script (tools/run-planner/ -> project).
   [string]$Repo = ""
@@ -34,12 +36,14 @@ $runsDir = Join-Path $Repo "runs"
 $models = @{ "haiku" = "claude-haiku-5-5"; "sonnet" = "claude-sonnet-5-5"; "opus" = "claude-opus-5-5" }
 $efforts = @{ "haiku" = "medium"; "sonnet" = "low"; "opus" = "" }
 $defaultAlias = "sonnet"
+$useBoard = -not $NoBoard
 $cfgPath = Join-Path $runsDir "runner.json"
 if (Test-Path $cfgPath) {
   $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
   if ($cfg.models) { foreach ($p in $cfg.models.PSObject.Properties) { $models[$p.Name.ToLower()] = [string]$p.Value } }
   if ($cfg.effort) { foreach ($p in $cfg.effort.PSObject.Properties) { $efforts[$p.Name.ToLower()] = [string]$p.Value } }
   if ($cfg.defaultModel) { $defaultAlias = ([string]$cfg.defaultModel).ToLower() }
+  if ($cfg.progressBoard -eq $false) { $useBoard = $false }
 }
 
 function Get-Status($ledger, $t) {
@@ -133,13 +137,63 @@ if ($env:OS -eq "Windows_NT") {
   } catch { Write-Host "Could not stop the machine from sleeping: $_" -ForegroundColor DarkYellow }
 }
 
+# The task board: a separate view that keeps the task list still while this output scrolls. It
+# reads state.json (written here), the plan and the ledger. A failure here never fails the run.
+$logDir = Join-Path (Join-Path $Repo ".runlogs") $runName
+$statePath = Join-Path $logDir "state.json"
+function Set-RunState([string]$current, [string]$state, [string]$label = "") {
+  try {
+    $json = @{ current = $current; state = $state; label = $label; pid = $PID; selected = $tasks } | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText($statePath, $json, (New-Object System.Text.UTF8Encoding $false))
+  } catch { Write-Host "The task board was not updated: $_" -ForegroundColor DarkYellow }
+}
+function Test-BoardOpen {
+  $pidFile = Join-Path $logDir "board.pid"
+  if (-not (Test-Path $pidFile)) { return $false }
+  $p = Get-Process -Id ([int](Get-Content $pidFile -TotalCount 1)) -ErrorAction SilentlyContinue
+  return [bool]($p -and $p.ProcessName -match "^(pwsh|powershell)$")
+}
+function Open-Board {
+  $script = Join-Path $PSScriptRoot "show_progress.ps1"
+  $shell = (Get-Process -Id $PID).Path
+  $shellArgs = "-NoProfile -File `"$script`" -Run $runName -Repo `"$($Repo.TrimEnd('\'))`""
+  if ($env:WT_SESSION -and (Get-Command wt.exe -ErrorAction SilentlyContinue)) {
+    # A pane in this window, moved above the run; the focus goes back to the run.
+    # Summary, the task numbers wrapped to the window, the current task and a note.
+    $chars = 0; foreach ($task in $all) { $chars += $task.id.Length + 1 }
+    $rows = [math]::Min([math]::Ceiling($chars / [math]::Max(20, [Console]::WindowWidth - 12)) + 4, 12)
+    $height = [math]::Max(0.12, [math]::Min(0.5, $rows / [math]::Max(1, [Console]::WindowHeight)))
+    # The swap moves the board into the upper slot, so the new (lower) pane is given the rest.
+    $size = (1 - $height).ToString("0.00", [System.Globalization.CultureInfo]::InvariantCulture)
+    Start-Process wt.exe -ArgumentList "-w 0 split-pane -H -s $size --title `"Tasks`" `"$shell`" $shellArgs ; swap-pane up ; move-focus down"
+  } else {
+    Start-Process $shell -ArgumentList $shellArgs
+  }
+}
+if ($open.Count) {
+  New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+  Set-RunState $open[0] "running"
+  if ($useBoard -and $env:OS -eq "Windows_NT" -and -not [Console]::IsOutputRedirected) {
+    try { if (-not (Test-BoardOpen)) { Open-Board } }
+    catch { Write-Host "The task board did not open: $_" -ForegroundColor DarkYellow }
+  }
+}
+
 $started = Get-Date
+$endState = "stopped"
+$current = ""
+try {
 foreach ($t in $open) {
+  $current = $t
+  $position = [array]::IndexOf($tasks, $t) + 1
+  try { $Host.UI.RawUI.WindowTitle = "[$position/$($tasks.Count)] Task $t - $runName" } catch { }
   $info = $all | Where-Object { $_.id -eq $t } | Select-Object -First 1
   $alias = if ($Model) { $Model.ToLower() } elseif ($info.model) { $info.model } else { $defaultAlias }
   $m = if ($models.ContainsKey($alias)) { $models[$alias] } else { $alias }   # an alias, or a full id
   $e = if ($info.effort) { $info.effort } elseif ($efforts.ContainsKey($alias)) { $efforts[$alias] } else { "" }
-  Write-Host "`n=== Task $t ($(Get-Date -Format 'ddd HH:mm')) - size $($info.size), $alias$(if ($e) { ", $e effort" }) ===" -ForegroundColor Cyan
+  $header = "=== Task $t, $position of $($tasks.Count) ($(Get-Date -Format 'ddd HH:mm')) - size $($info.size), $alias$(if ($e) { ", $e effort" }) ==="
+  Set-RunState $t "running" $header
+  Write-Host "`n$header" -ForegroundColor Cyan
   $live = $LiveAttended -and ($attended -contains $t)
   if ($live) { Write-Host "Task $t is ATTENDED: it opens live so you can watch and check it." -ForegroundColor Cyan }
   & "$PSScriptRoot\run_task.ps1" -Task $t -Repo $Repo -Run $runRel -Model $m -Effort $e -Size $info.size `
@@ -148,6 +202,12 @@ foreach ($t in $open) {
     Write-Host "`nStopped at Task $t after $([math]::Round(((Get-Date) - $started).TotalHours, 1)) h. Rerun the same command to continue from it." -ForegroundColor Red
     exit 1
   }
+}
+$current = ""
+$endState = "finished"
+} finally {
+  # Also reached on Ctrl+C and on a failed task, so the board never shows a stopped run as running.
+  if ($open.Count) { Set-RunState $current $endState $(if ($current) { $header } else { "" }) }
 }
 
 # Summary: what to look at, now that everything has run.
@@ -158,6 +218,11 @@ $review = @($tasks | Where-Object { $attended -contains $_ })
 if ($review.Count) { Write-Host "Look at these yourself: $($review -join ', ')" -ForegroundColor Yellow }
 if (Test-Path (Join-Path $runDir "ADVERSARY.md")) { Write-Host "The adversary check's findings: $runRel/ADVERSARY.md" -ForegroundColor Yellow }
 Write-Host "Decisions taken for you: search $runRel/PROGRESS.md for 'Decisions to review'." -ForegroundColor Yellow
+$backlog = Join-Path $runsDir "DOCS_BACKLOG.md"
+if (Test-Path $backlog) {
+  $due = @(Select-String -Path $backlog -Pattern "\|\s*open\s*\|\s*$").Count
+  if ($due) { Write-Host "Documentation put aside: $due open row(s) in runs/DOCS_BACKLOG.md. Ask a planning session to write them when you have the time." -ForegroundColor Yellow }
+}
 $csv = Join-Path (Join-Path (Join-Path $Repo ".runlogs") $runName) "usage.csv"
 if (Test-Path $csv) {
   $rows = @(Import-Csv $csv | Where-Object { $tasks -contains $_.task })

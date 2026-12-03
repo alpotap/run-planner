@@ -7,7 +7,7 @@ Every run ends with these tasks, in this order, as its last phase:
 | 1   | Regression gate            | always                                       | L, sonnet                              |
 | 2   | Walkthrough (ATTENDED)     | when the run changed something a user sees   | L, sonnet; split into ~6 rows per task |
 | 3   | Adversary check            | always; the task right before documentation  | L, **opus**                            |
-| 4   | Documentation and screens  | only if **D1 = Y**; always the last task     | M/L, sonnet; split by area             |
+| 4   | Documentation and screens  | if **D1 = Y** or backlog rows are taken on; always last | M/L, sonnet; split by area             |
 
 ## Contents
 
@@ -71,7 +71,9 @@ The run's own reviewer. It runs after everything else has been built and tested,
 
 ## 4. Documentation
 
-Only when **D1 = Y**. Otherwise leave this task out. The tasks' `DOCS:` lines stay in the ledger for a later run.
+Only when **D1 = Y**, or the owner chose to write deferred documentation in this run. Otherwise leave this task out; if the owner deferred this run's documentation, the runner collects the tasks' `DOCS:` lines in `runs/DOCS_BACKLOG.md` ([docs-backlog.md](docs-backlog.md)).
+
+- **Backlog rows taken on** go into the page list, and the task marks them `done (<run>)`.
 
 - **The planner writes the page list.** For each page: the path, and what changes on it, taken from the findings and tasks. Example: "`docs/user-guide/downloads.md`: the five button labels from task 50.3; the file-name rule from section 7". The task must not have to discover which pages are affected.
 - **Split by area.** One task per three to five pages (user guide, operator guide, developer and contract docs). Screenshots are their own task.

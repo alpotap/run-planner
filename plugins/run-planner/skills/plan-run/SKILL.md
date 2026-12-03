@@ -15,6 +15,7 @@ Run the planning itself on the strongest model available. Planning effort is che
 - [Working with the owner](#working-with-the-owner)
 - [The planning process](#the-planning-process)
 - [Owner decisions](#owner-decisions)
+- [Deferred documentation](#deferred-documentation)
 - [Finalising and hand-over](#finalising-and-hand-over)
 - [Reference files](#reference-files)
 
@@ -28,13 +29,15 @@ Do this every time, before the first planning step. It is quick when the project
    powershell -NoProfile -Command "& ([scriptblock]::Create((Get-Content -Raw '<skill folder>/scripts/install.ps1.txt'))) -SkillDir '<skill folder>' -Project ."
    ```
 
-   It copies `run_plan.ps1`, `run_task.ps1`, `new_run.ps1` and `token_stats.ps1` to `tools/run-planner/`, creates `runs/runner.json` and `runs/PROJECT.md` from templates if they are missing, and adds `.runlogs/` to `.gitignore`. It never overwrites `runner.json` or `PROJECT.md`.
+   It copies `run_plan.ps1`, `run_task.ps1`, `new_run.ps1`, `token_stats.ps1` and `show_progress.ps1` to `tools/run-planner/`, creates `runs/runner.json` and `runs/PROJECT.md` from templates if they are missing, and adds `.runlogs/` to `.gitignore`. It never overwrites `runner.json` or `PROJECT.md`.
 
 2. **Project profile.** `runs/PROJECT.md` holds everything project-specific: repositories, standing "never" rules, test, build, lint and docs commands, environment facts, known failing tests, phase numbering. Every plan copies the facts it needs from here into its tasks. If the file still holds the template, fill it by researching the project (README, CI config, test layout, package manifests, existing `runs/`), then put what you could not prove to the owner as assumptions in the first review round. The structure is in [references/project-profile.md](references/project-profile.md).
 
 3. **`runs/runner.json`.** List sibling repositories that tasks edit in `addDirs` (relative paths, for example `"../engine"`), and tool directories that headless shells cannot find in `pathAdd`. Leave models and effort at their defaults unless the owner says otherwise.
 
-4. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
+4. **Deferred documentation.** If `runs/DOCS_BACKLOG.md` has `open` rows, raise them with D1: see [Deferred documentation](#deferred-documentation).
+
+5. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
 
 ## Working with the owner
 
@@ -78,13 +81,25 @@ Do this every time, before the first planning step. It is quick when the project
 - **D1 is always:** "Update documentation when all phases are complete? Y/n".
   - Recommend **Y** when the run changes anything a user, operator or integrator sees or configures.
   - Recommend **n** for a bug-fix run whose fixes restore documented behaviour.
-  - Y adds the documentation task as the run's last task. With n, there is no documentation task. Every task still reports its `DOCS:` line, so a later run can catch up.
+  - Y adds the documentation task as the run's last task. With n, there is no documentation task for this run. Every task still reports its `DOCS:` line.
+  - **On n, always ask the follow-up** whether to put the documentation aside for a later run: see [Deferred documentation](#deferred-documentation).
   - Example: "Fix the CSV export dropping the last row" → n (the docs already describe a full export). "Add per-tenant export formats" → Y.
 - Every other point where more than one reasonable design exists becomes a decision, with:
   - the options;
   - the recommendation;
   - an example (in → out → why).
 - Nothing is left as "the task will decide" unless it truly does not matter. In that case write the default into the task.
+
+## Deferred documentation
+
+Documentation tasks cost many tokens, so the owner may want the fixes now and the documentation later. The needs are kept in `runs/DOCS_BACKLOG.md`, so a later run can write them. Format and rules: [references/docs-backlog.md](references/docs-backlog.md).
+
+- **When the owner answers D1 with n**, ask at once: "Put this run's documentation aside, so a later run can write it? Y/n". Recommend **Y** when the run changes anything a user, operator or integrator sees or configures.
+  - **Y:** write the line `**Docs: deferred**` under D1 in `PLAN.md` (the runner looks for exactly this), and add one backlog row for each page you already know the run affects. During the run, the runner adds a row for every task that reports a `DOCS:` need.
+  - **n:** write `**Docs: dropped**` under D1 and record nothing.
+  - Skip the question only when the run changes nothing documented (a bug fix that restores documented behaviour); say so under D1.
+- **When the backlog already has `open` rows** (check during step 0), tell the owner how many, from which runs, and ask next to D1: "Write the deferred documentation in this run? all / some areas / not now". If yes, the closing phase gets documentation tasks built from those rows, even when D1 = n for this run's own changes.
+- **A documentation-only run** ("complete the documentation", "work off the docs backlog") is planned from the `open` rows: research the pages as they are now, then plan the tasks.
 
 ## Finalising and hand-over
 
@@ -110,4 +125,5 @@ Do this every time, before the first planning step. It is quick when the project
 | [references/plan-format.md](references/plan-format.md)         | laying out `PLAN.md`, and the hand-over checklist                                            |
 | [references/runner.md](references/runner.md)                   | what the runner does, the ledger, the RESULT block, `runner.json`: what a plan must fit      |
 | [references/project-profile.md](references/project-profile.md) | filling `runs/PROJECT.md` for a new project                                                  |
+| [references/docs-backlog.md](references/docs-backlog.md)     | D1 = n, or `runs/DOCS_BACKLOG.md` has open rows                                              |
 | [references/lessons.md](references/lessons.md)                 | before finalising: what went wrong in earlier runs and the rule each lesson produced        |

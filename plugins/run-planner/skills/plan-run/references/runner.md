@@ -6,6 +6,8 @@
 - [One task, one session](#one-task-one-session)
 - [The RESULT block](#the-result-block)
 - [The ledger](#the-ledger)
+- [The task board](#the-task-board)
+- [Deferred documentation](#deferred-documentation)
 - [runner.json](#runnerjson)
 - [Limits and failures](#limits-and-failures)
 - [Afterwards](#afterwards)
@@ -18,6 +20,7 @@
 .\tools\run-planner\run_plan.ps1 -Phase 15                     # one phase only
 .\tools\run-planner\run_plan.ps1 -Model opus                   # force one model for every task
 .\tools\run-planner\run_plan.ps1 -LiveAttended                 # open (ATTENDED) tasks as live sessions
+.\tools\run-planner\run_plan.ps1 -NoBoard                      # without the task board pane
 .\tools\run-planner\run_task.ps1 -Task 50.2 -Run runs/007-fixes   # one task by hand
 .\tools\run-planner\new_run.ps1 -Name tenant-billing           # a new run folder
 ```
@@ -58,6 +61,14 @@ Plan: PLAN.md in this folder. Rows are written by the runner. A row's status is 
 
 Older plans whose tasks write their own rows still work: a closed row also counts as finished.
 
+## The task board
+
+`show_progress.ps1` shows every task number of the plan on a few lines (green done, red blocked, the current one highlighted) with the current task's header line under them, and stays still while the run's output scrolls. In Windows Terminal it opens as a pane above the run; elsewhere as its own window. It only reads files. `-NoBoard`, or `"progressBoard": false` in `runner.json`, turns it off. By hand: `.\tools\run-planner\show_progress.ps1 -Run <NNN-name>`.
+
+## Deferred documentation
+
+When `PLAN.md` holds `**Docs: deferred**`, every task that closes with a `DOCS:` line other than `none` also gets a row in `runs/DOCS_BACKLOG.md`, committed with the ledger: see [docs-backlog.md](docs-backlog.md). The end-of-run summary counts the open rows.
+
 ## runner.json
 
 ```json
@@ -78,6 +89,7 @@ Older plans whose tasks write their own rows still work: a closed row also count
 | `defaultModel` | the alias for tasks without a `Model:` line                                                                               |
 | `models`       | alias → model id. On the next model generation, change the ids here                                                       |
 | `effort`       | alias → `--effort` level; empty means the model's default                                                                 |
+| `progressBoard` | `false` turns the task board off (default: on) |
 | `tools`        | the lean tool set                                                                                                         |
 
 ## Limits and failures

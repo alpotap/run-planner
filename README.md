@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blue.svg)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-1.4.1-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
+[![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#requirements)
 [![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE.svg)](#requirements)
 [![GitHub stars](https://img.shields.io/github/stars/alpotap/run-planner?style=flat&logo=github)](https://github.com/alpotap/run-planner/stargazers)
@@ -69,7 +69,7 @@ Perform planning on this project. Requirements:
 
 **First time in a project:** Claude runs the installer automatically:
 
-- Creates `tools/run-planner/` with runner scripts, including `token_stats.ps1`
+- Creates `tools/run-planner/` with runner scripts, including `token_stats.ps1` and `show_progress.ps1`
 - Creates `runs/runner.json` and `runs/PROJECT.md` from templates
 - Adds `.runlogs/` to `.gitignore`
 - Researches your codebase to fill `PROJECT.md` (test commands, build commands, repo structure, known failures)
@@ -79,7 +79,7 @@ Perform planning on this project. Requirements:
 
 1. **Findings** — root causes in code (`file:line` + anchor strings)
 2. **Problems nobody mentioned** — tech debt discovered during research
-3. **Owner decisions** (D1, D2, ...) — D1 is always *"Update documentation when all phases are complete? Y/n"*
+3. **Owner decisions** (D1, D2, ...) — D1 is always *"Update documentation when all phases are complete? Y/n"*; on **n** you can put it aside for later
 4. **Assumptions** (A1, A2, ...) — things believed but not proven
 5. **Phases & tasks** — grouped by dependency, sized S/M/L, assigned to Haiku/Sonnet/Opus
 6. **Closing phase** — regression gate, adversary check, optional docs task
@@ -98,6 +98,9 @@ Answer decisions in short comments (`D3: b`, `A2 wrong: ...`). Claude revises, c
 # Run a single phase
 .\tools\run-planner\run_plan.ps1 -Phase 57
 
+# Without the task board
+.\tools\run-planner\run_plan.ps1 -NoBoard
+
 # Watch attended tasks live
 .\tools\run-planner\run_plan.ps1 -LiveAttended
 
@@ -108,6 +111,14 @@ Answer decisions in short comments (`D3: b`, `A2 wrong: ...`). Claude revises, c
 If a task fails 3 times, the run stops. Re-run the same command to continue from that task.
 
 > **Tip:** For multi-day runs, set "When I close the lid" → "Do nothing" in power settings.
+
+#### Task board
+
+When a run starts, a small pane opens above the run with every task number on a line or two (green done, red blocked, the current one highlighted) and the current task's header line under them. It stays in place while the run's output below scrolls freely. Outside Windows Terminal it opens as a separate window. Press `q` in it to close it. Turn it off with `-NoBoard` or `"progressBoard": false` in `runs/runner.json`.
+
+#### Documentation later
+
+Documentation tasks use many tokens. If you answer D1 (documentation) with **n**, the planner asks whether to put the documentation aside. If you say yes, it is collected in `runs/DOCS_BACKLOG.md`, including what each task reports during the run. Later planning sessions offer to write it, or you can ask for it directly: "plan a run that completes the deferred documentation".
 
 ### 3. Review
 
@@ -188,9 +199,9 @@ run-planner/                       # repository = marketplace
 │       └── skills/plan-run/
 │           ├── SKILL.md        # Planning process (loads on "perform planning on this project")
 │           ├── VERSION         # (VERSION.txt) Runner version stamped into projects
-│           ├── scripts/        # install.ps1.txt, run_plan.ps1.txt, run_task.ps1.txt, new_run.ps1.txt, token_stats.ps1.txt (shipped as text, installed as .ps1)
+│           ├── scripts/        # install.ps1.txt, run_plan.ps1.txt, run_task.ps1.txt, new_run.ps1.txt, token_stats.ps1.txt, show_progress.ps1.txt (shipped as text, installed as .ps1)
 │           ├── templates/      # PROJECT.md, runner.json for new projects
-│           └── references/     # task-writing, closing-phase, plan-format, runner, project-profile, lessons
+│           └── references/     # task-writing, closing-phase, plan-format, runner, project-profile, docs-backlog, lessons
 ├── docs/                       # Notes, including the official directory submission draft
 ├── README.md
 └── LICENSE                     # MIT License
