@@ -22,11 +22,11 @@ A **Claude Code plugin** that plans a project's next **unattended run** and runs
 ### Install from GitHub Marketplace (Recommended)
 
 ```bash
-# Add this repository as a local marketplace
+# Add this repository as a marketplace (its name is run-planner-local)
 claude plugin marketplace add https://github.com/alpotap/run-planner
 
 # Install the plugin
-claude plugin install run-planner@run-planner
+claude plugin install run-planner@run-planner-local
 ```
 
 > **Why this method?** Same as plugins like [`ouro`](https://github.com/iteramen/ouro). Enables `claude plugin update` for versioned updates.
@@ -146,16 +146,35 @@ It is PowerShell, like the rest of the runner, so it needs nothing beyond what t
 
 ## Update
 
-```bash
-# Marketplace install (recommended)
-claude plugin marketplace update run-planner
-# then restart Claude Code session
+### Marketplace install (plugin installed from GitHub)
 
-# User skills install
-# Replace folder in ~/.claude/skills/run-planner
-```
+1. Refresh the marketplace from GitHub:
 
-Bump `plugins/run-planner/skills/plan-run/VERSION.txt` when scripts change. Next planning session in each project detects the new version and reinstalls `tools/run-planner/`. Never overwrites `runs/runner.json` or `runs/PROJECT.md`.
+   ```powershell
+   claude plugin marketplace update run-planner-local
+   ```
+
+2. Update the installed plugin. Step 1 alone does not upgrade it:
+
+   ```powershell
+   claude plugin update run-planner@run-planner-local
+   ```
+
+3. Restart Claude Code, then check the version:
+
+   ```powershell
+   claude plugin list
+   ```
+
+4. In each project that already uses run-planner, ask Claude to plan the next run. The planning session sees the newer version and reinstalls `tools/run-planner/`. It never overwrites `runs/runner.json` or `runs/PROJECT.md`.
+
+### User skills or single-project install
+
+Pull the latest repository, then replace the skill folder you copied (`~/.claude/skills/run-planner` or `.claude/skills/plan-run`) with `plugins/run-planner/skills/plan-run`. Restart Claude Code, then do step 4 above.
+
+### Releasing a new version (maintainers)
+
+Bump the version in `plugins/run-planner/skills/plan-run/VERSION.txt`, `plugins/run-planner/.claude-plugin/plugin.json` and the README badge, then push.
 
 ---
 
@@ -163,7 +182,7 @@ Bump `plugins/run-planner/skills/plan-run/VERSION.txt` when scripts change. Next
 
 ```bash
 # Marketplace install
-claude plugin uninstall run-planner@run-planner
+claude plugin uninstall run-planner@run-planner-local
 
 # User skills install
 # Delete ~/.claude/skills/run-planner

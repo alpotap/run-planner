@@ -43,7 +43,7 @@ Planning never implements tasks. Running is a separate, explicit step.
 
 ## Testing
 
-- Install: `claude plugin marketplace add https://github.com/alpotap/run-planner` then `claude plugin install run-planner@run-planner`
+- Install: `claude plugin marketplace add https://github.com/alpotap/run-planner` then `claude plugin install run-planner@run-planner-local`
 - Smoke test: in a git project, ask Claude to "perform planning on this project" with a small requirement, then run `tools/run-planner/run_plan.ps1` on one S task.
 - Requirement: Windows PowerShell 5.1 or PowerShell 7 on Windows. Windows only: macOS and Linux are not supported, because the runner is PowerShell scripts only.
 
