@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blue.svg)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
+[![Version](https://img.shields.io/badge/version-1.5.1-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#requirements)
 [![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE.svg)](#requirements)
 [![GitHub stars](https://img.shields.io/github/stars/alpotap/run-planner?style=flat&logo=github)](https://github.com/alpotap/run-planner/stargazers)
@@ -98,8 +98,8 @@ Answer decisions in short comments (`D3: b`, `A2 wrong: ...`). Claude revises, c
 # Run a single phase
 .\tools\run-planner\run_plan.ps1 -Phase 57
 
-# Without the task board
-.\tools\run-planner\run_plan.ps1 -NoBoard
+# Task board elsewhere: pane (Windows Terminal), window, or off
+.\tools\run-planner\run_plan.ps1 -Board pane
 
 # Watch attended tasks live
 .\tools\run-planner\run_plan.ps1 -LiveAttended
@@ -114,7 +114,9 @@ If a task fails 3 times, the run stops. Re-run the same command to continue from
 
 #### Task board
 
-When a run starts, a small pane opens above the run with every task number on a line or two (green done, red blocked, the current one highlighted) and the current task's header line under them. It stays in place while the run's output below scrolls freely. Outside Windows Terminal it opens as a separate window. Press `q` in it to close it. Turn it off with `-NoBoard` or `"progressBoard": false` in `runs/runner.json`.
+The top of the run's own window is pinned: every task number on a line or two (green done, red blocked, the current one highlighted) and the current task's header line under them. The run's output scrolls below it. Terminals do not keep lines that scroll out of such a pinned region in their scroll-back (the per-task logs are in `.runlogs/`).
+
+If you want the full scroll-back, use `-Board pane` (or `"progressBoard": "pane"` in `runs/runner.json`): in Windows Terminal the list then opens as a separate pane above the run. `-Board window` opens it in its own window, `-Board off` (or `"progressBoard": false`) turns it off.
 
 #### Documentation later
 

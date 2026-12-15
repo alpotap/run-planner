@@ -4,7 +4,12 @@ param(
   # The project root. Default: two levels above this script (tools/run-planner/ -> project).
   [string]$Repo = "",
   # Print the whole list once and exit.
-  [switch]$Once
+  [switch]$Once,
+  # Print the board as ANSI-coloured lines for a window of -Width x -Height, and exit. This is
+  # what run_plan.ps1 draws at the top of its own window (the "inline" board).
+  [switch]$Ansi,
+  [int]$Width = 0,
+  [int]$Height = 0
 )
 
 # run-planner: the task board. Shows every task number of a run on a few lines, coloured by its
@@ -64,8 +69,8 @@ function Get-Board([int]$width, [int]$height) {
   if ($blocked) { $head += "   $blocked blocked" }
   $note = ""
   if (-not $state) { $note = "Not started" }
-  elseif ($state.state -eq "finished") { $note = "Run finished. Press q to close." }
-  elseif (-not $running) { $note = "Run stopped. Rerun it to continue, or press q to close." }
+  elseif ($state.state -eq "finished") { $note = "Run finished." + $(if ($Ansi) { "" } else { " Press q to close." }) }
+  elseif (-not $running) { $note = "Run stopped. Rerun it to continue." + $(if ($Ansi) { "" } else { " Press q to close." }) }
   else {
     $waitFile = Join-Path $logDir "waiting.txt"
     if (Test-Path $waitFile) { $note = [string](Get-Content $waitFile -TotalCount 1 -Encoding UTF8) }
@@ -113,6 +118,25 @@ function Write-Line($parts, [int]$width) {
     else { Write-Host $text -ForegroundColor $p.colour -NoNewline }
   }
   if ($width -gt $used) { Write-Host (" " * ($width - $used)) -NoNewline }
+}
+
+if ($Ansi) {
+  $esc = [string][char]27
+  $codes = @{ Cyan = "96"; Green = "92"; Red = "91"; Gray = "37"; DarkGray = "90"; Yellow = "93" }
+  foreach ($row in Get-Board $Width $Height) {
+    $text = ($row | ForEach-Object { $_.text }) -join ""
+    if (-not $text.Trim()) { continue }
+    $used = 0; $sb = New-Object System.Text.StringBuilder
+    foreach ($p in $row) {
+      $t = $p.text
+      if ($Width -gt 0 -and $used + $t.Length -gt $Width) { $t = $t.Substring(0, [math]::Max(0, $Width - $used)) }
+      $used += $t.Length
+      $code = if ($p.hi) { "30;103" } else { $codes[[string]$p.colour] }
+      [void]$sb.Append("$esc[${code}m$t$esc[0m")
+    }
+    $sb.ToString()
+  }
+  exit 0
 }
 
 if ($Once) {

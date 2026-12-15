@@ -12,7 +12,10 @@ param(
   [switch]$AllowQuestions,
   # Open the plan's (ATTENDED) tasks as live sessions instead of running them headless.
   [switch]$LiveAttended,
-  # Do not open the task board (the pane or window with the static task list).
+  # The task board (the static task list): inline = pinned at the top of this window (default),
+  # pane = a pane above this one in Windows Terminal, window = its own window, off = none.
+  [ValidateSet("", "inline", "pane", "window", "off")][string]$Board = "",
+  # Same as -Board off.
   [switch]$NoBoard,
   [int]$MaxAutoContinue = 3,
   # The project root. Default: two levels above this script (tools/run-planner/ -> project).
@@ -36,15 +39,19 @@ $runsDir = Join-Path $Repo "runs"
 $models = @{ "haiku" = "claude-haiku-5-5"; "sonnet" = "claude-sonnet-5-5"; "opus" = "claude-opus-5-5" }
 $efforts = @{ "haiku" = "medium"; "sonnet" = "low"; "opus" = "" }
 $defaultAlias = "sonnet"
-$useBoard = -not $NoBoard
+$boardMode = if ($NoBoard) { "off" } else { $Board }
+$cfgBoard = ""
 $cfgPath = Join-Path $runsDir "runner.json"
 if (Test-Path $cfgPath) {
   $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
   if ($cfg.models) { foreach ($p in $cfg.models.PSObject.Properties) { $models[$p.Name.ToLower()] = [string]$p.Value } }
   if ($cfg.effort) { foreach ($p in $cfg.effort.PSObject.Properties) { $efforts[$p.Name.ToLower()] = [string]$p.Value } }
   if ($cfg.defaultModel) { $defaultAlias = ([string]$cfg.defaultModel).ToLower() }
-  if ($cfg.progressBoard -eq $false) { $useBoard = $false }
+  if ($cfg.progressBoard -eq $false) { $cfgBoard = "off" }
+  elseif ($cfg.progressBoard -is [string]) { $cfgBoard = $cfg.progressBoard.ToLower() }
 }
+
+if (-not $boardMode) { $boardMode = if ($cfgBoard) { $cfgBoard } else { "inline" } }
 
 function Get-Status($ledger, $t) {
   if (-not (Test-Path $ledger)) { return "" }
@@ -153,11 +160,11 @@ function Test-BoardOpen {
   $p = Get-Process -Id ([int](Get-Content $pidFile -TotalCount 1)) -ErrorAction SilentlyContinue
   return [bool]($p -and $p.ProcessName -match "^(pwsh|powershell)$")
 }
-function Open-Board {
+function Open-Board([string]$mode) {
   $script = Join-Path $PSScriptRoot "show_progress.ps1"
   $shell = (Get-Process -Id $PID).Path
   $shellArgs = "-NoProfile -File `"$script`" -Run $runName -Repo `"$($Repo.TrimEnd('\'))`""
-  if ($env:WT_SESSION -and (Get-Command wt.exe -ErrorAction SilentlyContinue)) {
+  if ($mode -eq "pane" -and $env:WT_SESSION -and (Get-Command wt.exe -ErrorAction SilentlyContinue)) {
     # A pane in this window, moved above the run; the focus goes back to the run.
     # Summary, the task numbers wrapped to the window, the current task and a note.
     $chars = 0; foreach ($task in $all) { $chars += $task.id.Length + 1 }
@@ -170,11 +177,57 @@ function Open-Board {
     Start-Process $shell -ArgumentList $shellArgs
   }
 }
+# The inline board: the top rows of this window hold the board and the rest is a scrolling region
+# (ANSI: set top/bottom margins), so the run's output scrolls below it. Lines that scroll out of
+# the region are not kept in the terminal's scroll-back (the task logs are in .runlogs/).
+$inlineRows = 0; $inlineHeight = 0; $inlineOn = $false
+function Enable-Vt {
+  try {
+    Add-Type -Namespace RunPlan -Name Con -MemberDefinition '[DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int n); [DllImport("kernel32.dll")] public static extern bool GetConsoleMode(IntPtr h, out uint m); [DllImport("kernel32.dll")] public static extern bool SetConsoleMode(IntPtr h, uint m);'
+    $h = [RunPlan.Con]::GetStdHandle(-11); [uint32]$m = 0
+    if (-not [RunPlan.Con]::GetConsoleMode($h, [ref]$m)) { return $false }
+    return [RunPlan.Con]::SetConsoleMode($h, ($m -bor 4))   # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+  } catch { return $false }
+}
+function Update-Inline {
+  if (-not $script:inlineOn) { return }
+  try {
+    $esc = [string][char]27
+    $height = [Console]::WindowHeight
+    $lines = @(& "$PSScriptRoot\show_progress.ps1" -Run $runName -Repo $Repo -Ansi -Width ([Console]::WindowWidth - 1) -Height 12)
+    $n = $lines.Count
+    if ($height -lt $n + 6) { Stop-Inline; return }   # a window too small for it
+    $sb = New-Object System.Text.StringBuilder
+    if ($n -ne $script:inlineRows -or $height -ne $script:inlineHeight) {
+      if ($script:inlineRows -eq 0) { [void]$sb.Append("`n" * $height) }   # push what is on screen into the scroll-back
+      [void]$sb.Append("$esc[$($n + 2);${height}r$esc[${height};1H")
+      $script:inlineRows = $n; $script:inlineHeight = $height
+    }
+    [void]$sb.Append("${esc}7")
+    for ($i = 0; $i -lt $n; $i++) { [void]$sb.Append("$esc[$($i + 1);1H$($lines[$i])$esc[K") }
+    [void]$sb.Append("$esc[$($n + 1);1H$esc[K${esc}8")
+    [Console]::Out.Write($sb.ToString()); [Console]::Out.Flush()
+  } catch { }
+}
+function Stop-Inline {
+  if (-not $script:inlineOn) { return }
+  $script:inlineOn = $false; $script:inlineRows = 0
+  try { $esc = [string][char]27; [Console]::Out.Write("$esc[r$esc[$([Console]::WindowHeight);1H`n"); [Console]::Out.Flush() } catch { }
+}
+function Start-Inline {
+  if ($env:OS -eq "Windows_NT" -and $Host.Name -eq "ConsoleHost" -and -not [Console]::IsOutputRedirected -and (Enable-Vt)) {
+    $script:inlineOn = $true; Update-Inline
+  } else {
+    Write-Host "This window cannot hold the task board; run with -Board window for a separate one." -ForegroundColor DarkYellow
+  }
+}
+
 if ($open.Count) {
   New-Item -ItemType Directory -Force -Path $logDir | Out-Null
   Set-RunState $open[0] "running"
-  if ($useBoard -and $env:OS -eq "Windows_NT" -and -not [Console]::IsOutputRedirected) {
-    try { if (-not (Test-BoardOpen)) { Open-Board } }
+  if ($boardMode -eq "inline") { Start-Inline }
+  elseif ($boardMode -in @("pane", "window") -and $env:OS -eq "Windows_NT" -and -not [Console]::IsOutputRedirected) {
+    try { if (-not (Test-BoardOpen)) { Open-Board $boardMode } }
     catch { Write-Host "The task board did not open: $_" -ForegroundColor DarkYellow }
   }
 }
@@ -193,11 +246,16 @@ foreach ($t in $open) {
   $e = if ($info.effort) { $info.effort } elseif ($efforts.ContainsKey($alias)) { $efforts[$alias] } else { "" }
   $header = "=== Task $t, $position of $($tasks.Count) ($(Get-Date -Format 'ddd HH:mm')) - size $($info.size), $alias$(if ($e) { ", $e effort" }) ==="
   Set-RunState $t "running" $header
+  Update-Inline
   Write-Host "`n$header" -ForegroundColor Cyan
   $live = $LiveAttended -and ($attended -contains $t)
+  if ($live) { Stop-Inline }   # a live session needs the whole window
   if ($live) { Write-Host "Task $t is ATTENDED: it opens live so you can watch and check it." -ForegroundColor Cyan }
   & "$PSScriptRoot\run_task.ps1" -Task $t -Repo $Repo -Run $runRel -Model $m -Effort $e -Size $info.size `
       -Tools $info.tools -Interactive:$live -Unattended:(-not $AllowQuestions) -MaxAutoContinue $MaxAutoContinue
+  $taskExit = $LASTEXITCODE
+  if ($live -and $boardMode -eq "inline") { Start-Inline } else { Update-Inline }
+  $LASTEXITCODE = $taskExit
   if ($LASTEXITCODE -ne 0) {
     Write-Host "`nStopped at Task $t after $([math]::Round(((Get-Date) - $started).TotalHours, 1)) h. Rerun the same command to continue from it." -ForegroundColor Red
     exit 1
@@ -208,6 +266,8 @@ $endState = "finished"
 } finally {
   # Also reached on Ctrl+C and on a failed task, so the board never shows a stopped run as running.
   if ($open.Count) { Set-RunState $current $endState $(if ($current) { $header } else { "" }) }
+  Update-Inline
+  Stop-Inline
 }
 
 # Summary: what to look at, now that everything has run.
