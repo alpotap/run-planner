@@ -32,7 +32,7 @@ Source: <issue link or "owner's message of <date>">. Status: **revision N: <what
 ## Phase <p>: <title>
 ### Task <p>.<n> — <title>
 ...
-## Phase <last>: closing           gate, walkthrough?, adversary, documentation if D1 = Y
+## Phase <last>: closing           gate, walkthrough?, adversary, documentation if D1 = Y, issue promotion if on
 ## Risks
 ```
 
@@ -88,6 +88,7 @@ tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_st
 - [ ] Tool-dependent tasks say what to do when the tool fails twice.
 - [ ] Numbered artefacts (migrations, versions) are assigned from the current head.
 - [ ] Facts from earlier runs are written into the tasks, not referenced.
+- [ ] If issue tracking is on: findings rows from issues name `#N`, their tasks say `Fixes #N` in the commit body, and the promotion task is the last task.
 - [ ] The rules section's heading contains "Rules for every task", and it is short.
 - [ ] Closing phase: gate, walkthrough if users see changes, adversary check, documentation as the last task if D1 = Y or backlog rows are taken on.
 - [ ] The run folder has `PLAN.md` and an empty `PROGRESS.md`, and is committed.

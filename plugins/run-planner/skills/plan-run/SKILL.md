@@ -37,7 +37,9 @@ Do this every time, before the first planning step. It is quick when the project
 
 4. **Deferred documentation.** If `runs/DOCS_BACKLOG.md` has `open` rows, raise them with D1: see [Deferred documentation](#deferred-documentation).
 
-5. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
+5. **Issue tracking.** If `runs/PROJECT.md` has no `9. Issue tracking` section, ask the owner whether to promote what runs leave open to GitHub Issues, and record the answer there. If any `runs/*/ISSUES_PENDING.md` exists, create those issues now. See [references/issue-tracking.md](references/issue-tracking.md).
+
+6. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
 
 ## Working with the owner
 
@@ -51,7 +53,7 @@ Do this every time, before the first planning step. It is quick when the project
 
 ## The planning process
 
-1. **Intake.** Restate the requirements as a numbered list, one complaint or wish per line. This becomes the findings table.
+1. **Intake.** Restate the requirements as a numbered list, one complaint or wish per line. This becomes the findings table. When issue tracking is on, also read the open GitHub issues, `ai-finding` ones included, and offer the ones the owner did not mention under "Problems nobody mentioned": [references/issue-tracking.md](references/issue-tracking.md#intake-reading-issues-while-planning).
 
 2. **Research the code, not the history.**
    - For each item, find the root cause in the code (`file:line` **and** a unique anchor string, such as a function name or a literal, because line numbers drift).
@@ -70,7 +72,7 @@ Do this every time, before the first planning step. It is quick when the project
 7. **Phases and tasks.**
    - Group the work by dependency, not by topic: contract before the code that uses it, data model before screens.
    - Write each task: [references/task-writing.md](references/task-writing.md). That file covers the template, sizes, the **model choice (Haiku, Sonnet or Opus)** and the rules that keep a task cheap.
-   - End with the closing phase: [references/closing-phase.md](references/closing-phase.md). That is the regression gate, the walkthrough if users see changes, the **adversary check**, and the documentation task if D1 is yes.
+   - End with the closing phase: [references/closing-phase.md](references/closing-phase.md). That is the regression gate, the walkthrough if users see changes, the **adversary check**, the documentation task if D1 is yes, and the **issue promotion** task if issue tracking is on.
    - Lay out `PLAN.md` as [references/plan-format.md](references/plan-format.md) describes.
 
 8. **Review loop** (see [Working with the owner](#working-with-the-owner)) until the owner confirms. Only then does the status line say "ready to run".
@@ -126,4 +128,5 @@ Documentation tasks cost many tokens, so the owner may want the fixes now and th
 | [references/runner.md](references/runner.md)                   | what the runner does, the ledger, the RESULT block, `runner.json`: what a plan must fit      |
 | [references/project-profile.md](references/project-profile.md) | filling `runs/PROJECT.md` for a new project                                                  |
 | [references/docs-backlog.md](references/docs-backlog.md)     | D1 = n, or `runs/DOCS_BACKLOG.md` has open rows                                              |
+| [references/issue-tracking.md](references/issue-tracking.md)   | step 0, intake, and the promotion task: what goes to GitHub Issues and what stays in `runs/` |
 | [references/lessons.md](references/lessons.md)                 | before finalising: what went wrong in earlier runs and the rule each lesson produced        |

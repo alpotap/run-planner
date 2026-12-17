@@ -21,6 +21,7 @@ Everything about the project that the planning process needs, kept in one place,
 | 6. Numbering             | the last run's last phase number, and how to find numbered heads (migration head, contract version)                                                                 |
 | 7. Documentation         | where the docs live, how they are built, where screenshots come from; or "no docs"                                                                                  |
 | 8. Project lessons       | lessons specific to this project (the generic ones are in `lessons.md`)                                                                                             |
+| 9. Issue tracking        | whether a run's open items are promoted to GitHub Issues, the repository and labels; see `issue-tracking.md`                                                         |
 
 ## Filling it for a new project
 

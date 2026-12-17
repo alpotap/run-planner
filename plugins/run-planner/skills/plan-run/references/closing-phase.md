@@ -7,7 +7,8 @@ Every run ends with these tasks, in this order, as its last phase:
 | 1   | Regression gate            | always                                       | L, sonnet                              |
 | 2   | Walkthrough (ATTENDED)     | when the run changed something a user sees   | L, sonnet; split into ~6 rows per task |
 | 3   | Adversary check            | always; the task right before documentation  | L, **opus**                            |
-| 4   | Documentation and screens  | if **D1 = Y** or backlog rows are taken on; always last | M/L, sonnet; split by area             |
+| 4   | Documentation and screens  | if **D1 = Y** or backlog rows are taken on   | M/L, sonnet; split by area             |
+| 5   | Promote open items to issues | if issue tracking is on in `PROJECT.md`; always last | S, sonnet                     |
 
 ## Contents
 
@@ -15,6 +16,7 @@ Every run ends with these tasks, in this order, as its last phase:
 - [2. Walkthrough](#2-walkthrough)
 - [3. Adversary check](#3-adversary-check)
 - [4. Documentation](#4-documentation)
+- [5. Issue promotion](#5-issue-promotion)
 
 ## 1. Regression gate
 
@@ -82,3 +84,7 @@ Only when **D1 = Y**, or the owner chose to write deferred documentation in this
   - If the capture tool fails twice for a reason outside the task, record the error and finish blocked. Do not debug the pipeline inside the docs task. That is a task of its own in the next run.
 - **The strict docs build** last, with the command from `runs/PROJECT.md`, and zero warnings.
 - Describe the screens as they finally are, after the adversary check.
+
+## 5. Issue promotion
+
+Only when `runs/PROJECT.md` section 9 says yes. The task template, the sources and the deduplication rule are in [issue-tracking.md](issue-tracking.md#promotion-the-closing-task). Tasks that fix an issue taken from the backlog write `Fixes #N` in their commit body.

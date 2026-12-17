@@ -12,6 +12,7 @@ Read by the run-planner skill at the start of every planning session. Tasks neve
 - [6. Numbering](#6-numbering)
 - [7. Documentation](#7-documentation)
 - [8. Project lessons](#8-project-lessons)
+- [9. Issue tracking](#9-issue-tracking)
 
 ## 1. Repositories
 
@@ -55,3 +56,10 @@ Read by the run-planner skill at the start of every planning session. Tasks neve
 ## 8. Project lessons
 
 - <none yet>
+
+## 9. Issue tracking
+
+- Promote findings to GitHub Issues: <yes / no, asked in step 0>
+- Repository: <owner/name, default the origin remote>
+- Label: ai-finding
+- Extra labels by kind: adversary, walkthrough, blocked, postponed
