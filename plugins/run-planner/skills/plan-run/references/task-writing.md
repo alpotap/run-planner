@@ -104,7 +104,7 @@ Token cost is turns × context. These rules attack both.
 1. **Hand over the coordinates.** For every place to change: the file, the function, selector or literal as an anchor, and an approximate line. "Look at one place, change it and its test" must be what the task literally says.
 2. **Give the new text** when it is known: the string, the CSS rule, the test table row. Copying is cheaper than deriving.
 3. **Name the test file and the place in it.** For a new test, name the existing test it should sit next to, so the session copies that test's fixtures instead of reading the whole file.
-4. **One Verify command**, targeted. Never the full suite.
+4. **One Verify command**, targeted. Never the full suite. **The runner re-runs it** after the task reports done, from the project root in PowerShell, and blocks the task if it exits non-zero. So write it in backticks, runnable as is (no `<placeholders>`), with a non-zero exit on failure. A check that can only be judged by reading ("the targeted tests of each fix") is not run; prefer a real command whenever one exists.
 5. **No exploration words.** Avoid "investigate", "look around", "make sure everything that uses X". Name the callers if they matter. Otherwise say "callers are unchanged".
 6. **State facts, don't point to history.** "`tests/x.py::test_y` fails on the dev database because of a stored row. Do not count it, and do not delete the row." Never "see run 003's ledger".
 7. **Split heavy tasks by area, not by step.** A docs pass over ten pages is two or three tasks of three to five pages each. Each task gets its page list and what to change on each page. A walkthrough of 17 rows is three tasks of about six rows each. Each new session starts small again.

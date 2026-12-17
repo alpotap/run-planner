@@ -39,7 +39,9 @@ Do this every time, before the first planning step. It is quick when the project
 
 5. **Issue tracking.** If `runs/PROJECT.md` has no `9. Issue tracking` section, ask the owner whether to promote what runs leave open to GitHub Issues, and record the answer there. If any `runs/*/ISSUES_PENDING.md` exists, create those issues now. See [references/issue-tracking.md](references/issue-tracking.md).
 
-6. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
+6. **Environment baseline.** Run the project's test command and linter once, from a fresh shell, exactly as `PROJECT.md` writes them, before planning any task. Fix what is missing (a test dependency, a tool on the path) now, while the owner is present, and record it under Environment facts. Record the baseline result (for example "62 passed") under Known failing tests. A run whose test command cannot start fails every task's Verify.
+
+7. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
 
 ## Working with the owner
 
@@ -75,7 +77,9 @@ Do this every time, before the first planning step. It is quick when the project
    - End with the closing phase: [references/closing-phase.md](references/closing-phase.md). That is the regression gate, the walkthrough if users see changes, the **adversary check**, the documentation task if D1 is yes, and the **issue promotion** task if issue tracking is on.
    - Lay out `PLAN.md` as [references/plan-format.md](references/plan-format.md) describes.
 
-8. **Review loop** (see [Working with the owner](#working-with-the-owner)) until the owner confirms. Only then does the status line say "ready to run".
+8. **Threat check of the plan itself.** For every task that touches authentication, secrets, permissions, network input or file paths, ask of the design as written: "what can a hostile caller do with this change?" Check each new branch that returns, forwards or uses a secret, and each value the caller controls. Write the answer into the task as a rule and a test. Example: "when the key is masked, use the stored key" is only safe with "and only for the saved URL", or any web page can make the app send the key to a URL of its choice. Run 001 of an earlier project shipped exactly this hole, and only the adversary check caught it.
+
+9. **Review loop** (see [Working with the owner](#working-with-the-owner)) until the owner confirms. Only then does the status line say "ready to run".
 
 ## Owner decisions
 

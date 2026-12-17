@@ -46,6 +46,12 @@ DOCS: none
 
 `RESULT: blocked` with the reason in NOTE is the other ending. A reply without the block is nudged to finish, up to 3 times.
 
+**The runner's own Verify.** After `RESULT: done`, the runner re-runs every backticked command on the task's `**Verify:**` line from the project root (PowerShell 7 if installed, else Windows PowerShell). Each must exit 0.
+
+- If one fails, the runner sends the output tail back to the same session once, to repair and report again.
+- If it still fails, the row is written as `blocked`, with the failing command and the task's own note.
+- On success the note ends with `Runner's Verify: passed (N command(s))`. If the line has no runnable command, it ends with `Runner's Verify: not run`.
+
 ## The ledger
 
 The runner writes the row and commits only that file, as `Task <id>: ledger (done)`. The Commit column lists the task's commits from every repository, found by their `Task <id>:` subject. A ledger starts as:

@@ -167,7 +167,8 @@ $(if ($rulesText) { $rulesText } else { "(The plan has no such section.)" })
   that break as a direct result. Name every such extra file in your note.
 - Where the task gives a file:line, an anchor string or the exact new text, go straight there:
   one search to confirm the line, one ranged read, the edit. Do not explore around it.
-- Acceptance criteria are literal. Run the Verify command and record its real result.
+- Acceptance criteria are literal. Run the Verify command and record its real result. The runner
+  re-runs every command on the Verify line after your RESULT; if one fails, the task is not done.
 - If a test fails, fix the code. Do not weaken, skip or delete the test.
 
 Spend as little as the task allows - every file you read and every command's output is paid
@@ -438,8 +439,72 @@ function Invoke-Live([string[]]$first) {
 function Test-Finished {
   if (Test-RowClosed) { return $true }
   $res = Get-Result $script:reply
-  if ($res) { Write-LedgerRow $res; return $true }
-  return $false
+  if (-not $res) { return $false }
+  if ($res.status -eq "done") {
+    $check = Invoke-Verify
+    if ($check.failed -and $script:verifyRetries -lt 1) {
+      # One chance to repair: the session keeps its context, and gets the runner's own output.
+      $script:verifyRetries++
+      Write-Host "`nThe runner's Verify failed for Task $Task. Sending the output back once..." -ForegroundColor Yellow
+      Invoke-Step ("The runner re-ran this task's Verify command after your RESULT, and it failed:`n`n" + $check.output +
+                   "`n`nFix the cause (never weaken the check), commit as Task ${Task}: <summary>, and end with the RESULT / NOTE / DOCS block again.")
+      return (Test-Finished)
+    }
+    if ($check.failed) {
+      $res.status = "blocked"
+      $res.note = "Runner's Verify failed after one repair attempt: $($check.summary). The task reported: $($res.note)"
+    } elseif ($check.ran -gt 0) {
+      $res.note = "$($res.note) Runner's Verify: passed ($($check.ran) command(s))."
+    } else {
+      $res.note = "$($res.note) Runner's Verify: not run (no runnable command on the Verify line)."
+    }
+  }
+  Write-LedgerRow $res
+  return $true
+}
+
+# --- The runner's own Verify ----------------------------------------------------------------
+#
+# A task's "done" is not taken on its word: the runner re-runs every backticked command on the
+# task's **Verify:** line and needs each to exit 0. A backticked item counts as a command when it
+# has a space and no <placeholder>; prose ("the targeted tests of each fix") is skipped.
+$script:verifyRetries = 0
+function Get-VerifyCommands {
+  $cmds = @()
+  foreach ($line in ($taskText -split "`r?`n")) {
+    if ($line -notmatch "^\s*\*\*Verify:?\*\*") { continue }
+    foreach ($m in [regex]::Matches($line, '`([^`]+)`')) {
+      $c = $m.Groups[1].Value.Trim()
+      if ($c -match "\s" -and $c -notmatch "<[^>]+>") { $cmds += $c }
+    }
+  }
+  return $cmds
+}
+function Invoke-Verify {
+  $cmds = @(Get-VerifyCommands)
+  $result = [pscustomobject]@{ ran = 0; failed = $false; output = ""; summary = "" }
+  if ($cmds.Count -eq 0) { return $result }
+  $shell = if (Get-Command pwsh -ErrorAction SilentlyContinue) { "pwsh" } else { "powershell" }
+  foreach ($c in $cmds) {
+    Write-Host "  runner verify > $c" -ForegroundColor DarkGray
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    # Keep a native command's own exit code, and turn a failed cmdlet into exit 1.
+    $wrapped = $c + "`n`$ok = `$?; if (`$LASTEXITCODE) { exit `$LASTEXITCODE }; if (-not `$ok) { exit 1 }"
+    try { $o = (& $shell -NoProfile -Command $wrapped 2>&1 | Out-String); $code = $LASTEXITCODE }
+    finally { $ErrorActionPreference = $prev }
+    $result.ran++
+    if ($code -ne 0) {
+      $tail = (($o -split "`r?`n" | Where-Object { $_.Trim() }) | Select-Object -Last 25) -join "`n"
+      $result.failed = $true
+      $result.output = "Command: $c`nExit code: $code`n$tail"
+      $last = ($o -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 1)
+      $result.summary = "``$c`` exited $code ($last)"
+      Write-Host "  runner verify failed: exit $code" -ForegroundColor Red
+      return $result
+    }
+  }
+  return $result
 }
 
 if ($Interactive) {

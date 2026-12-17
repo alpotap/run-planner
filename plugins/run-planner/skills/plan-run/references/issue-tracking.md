@@ -65,6 +65,13 @@ The run's very last task, after documentation. Only when the setting is yes.
 - **Deduplicate first.** `gh issue list --state open --label ai-finding --json number,title,body --limit 200`. If an open issue already covers the item, add a comment with this run's evidence instead of a new issue.
 - **One issue per item:** `gh issue create --title "<short what is wrong>" --label ai-finding --label <kind> --body-file <tmp file>`. Body: what is wrong, `file:line` plus anchor string, why it matters, the proposed next-run task, and `Source: runs/<run>/<file>`.
 - Never paste secrets, credentials, personal data or full logs into an issue.
+- **What to skip.** File every open item, with these exceptions, each listed in `ISSUES.md` as `skipped` with its reason:
+  - an adversary row marked **by design**, or one that restates an owner decision of this plan (the owner already chose it);
+  - a row whose proposed task is only "add a comment" or style;
+  - a blocked task that the gate or adversary later fixed (check its commits).
+
+  Example: "mask shows the last 4 characters (by design, D2)" is skipped; "retry endpoints ignore the mask" is filed.
+- **Run the Verify command.** The runner re-runs it anyway, and blocks the task if it fails.
 - **Run `gh` from PowerShell, or prefix it with `MSYS_NO_PATHCONV=1` in Git Bash.** Git Bash rewrites arguments that start with `/`, so a title like `/api/login has no limit` becomes `C:/Program Files/Git/api/login ...`. After creating issues, list their titles and fix any that are mangled with `gh issue edit <n> --title`.
 - If `gh` fails twice (auth, network, rate limit), write the would-be issues to `runs/<run>/ISSUES_PENDING.md` and finish blocked. The next planning session creates them.
 - Write `runs/<run>/ISSUES.md`: table of item, kind, issue number, new or commented. Commit it.
