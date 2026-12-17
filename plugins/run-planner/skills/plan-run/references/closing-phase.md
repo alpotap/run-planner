@@ -84,6 +84,9 @@ Only when **D1 = Y**, or the owner chose to write deferred documentation in this
   - If the capture tool fails twice for a reason outside the task, record the error and finish blocked. Do not debug the pipeline inside the docs task. That is a task of its own in the next run.
 - **The strict docs build** last, with the command from `runs/PROJECT.md`, and zero warnings.
 - Describe the screens as they finally are, after the adversary check.
+- **Collect the run's own documentation needs.** The task's first step reads every `Docs:` entry in `runs/<run>/PROGRESS.md` that is not `none` (the adversary's included), and covers each, or says in its note why it is not needed. The planner's page list is the minimum, not the whole list. Write this step into the task text, with the grep: `Select-String -Path runs/<run>/PROGRESS.md -Pattern 'Docs: (?!none)'`.
+- **Check each statement against the code** as it is after the adversary check: open the function the sentence describes (name it in the page list) and confirm values, limits and messages. A docs note that says "written from the task description" is a defect.
+- Example: the adversary reports "Docs: say to set the domain when behind a proxy". The planner's page list did not have it, but the docs task adds it, because it read the ledger.
 
 ## 5. Issue promotion
 
