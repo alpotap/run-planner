@@ -152,6 +152,25 @@ It is PowerShell, like the rest of the runner, so it needs nothing beyond what t
 
 ## Update
 
+### Everything at once
+
+From a clone of this repository, `update_projects.ps1` updates the installed plugin from GitHub, then the runner in every project it finds under a folder (default: the folder that holds the clone):
+
+```powershell
+.\update_projects.ps1 -Check                  # only show the projects and their versions
+```
+
+```powershell
+.\update_projects.ps1 -NewModels -Commit      # update all, move them to the 5.6 models, commit in each
+```
+
+- `-Root C:\Work,D:\Projects` searches other folders.
+- `-NewModels` removes the 5.5 Sonnet and Opus ids from each `runs/runner.json`. Leave it out for projects you keep on 5.5.
+- `-Commit` commits only run-planner's own files, and never pushes. A project where those files have your own uncommitted changes is updated but not committed.
+- A project with a run in progress is skipped. Run the script again when it has finished.
+
+Restart Claude Code afterwards, so sessions load the new plugin.
+
 ### Marketplace install (plugin installed from GitHub)
 
 1. Refresh the marketplace from GitHub:
@@ -229,6 +248,7 @@ run-planner/                       # repository = marketplace
 │           ├── scripts/        # install.ps1.txt, run_plan.ps1.txt, run_task.ps1.txt, new_run.ps1.txt, token_stats.ps1.txt, show_progress.ps1.txt (shipped as text, installed as .ps1)
 │           ├── templates/      # PROJECT.md, runner.json for new projects
 │           └── references/     # task-writing, closing-phase, plan-format, runner, project-profile, docs-backlog, lessons
+├── update_projects.ps1         # Updates the plugin and the runner in every project
 ├── docs/                       # Notes, including the official directory submission draft
 ├── README.md
 └── LICENSE                     # MIT License
