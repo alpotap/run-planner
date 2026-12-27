@@ -40,6 +40,14 @@ foreach ($t in "runner.json", "PROJECT.md", "browser-mcp.json") {
   }
 }
 
+# runner.json is the owner's file, so ids pinned there by an older template are only reported.
+$pinned = @()
+try {
+  $cfg = Get-Content (Join-Path $runs "runner.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($cfg.models) { $pinned = @($cfg.models.PSObject.Properties | Where-Object { $_.Name -in @("sonnet", "opus") -and $_.Value -match "-5-5$" } | ForEach-Object { "$($_.Name) = $($_.Value)" }) }
+} catch { Write-Host "runs/runner.json could not be read: $_" -ForegroundColor DarkYellow }
+if ($pinned.Count) { Write-Host "runs/runner.json pins the previous generation ($($pinned -join ', ')). Remove those 'models' entries to use the 5.6 defaults, or keep them on purpose." -ForegroundColor Yellow }
+
 $gi = Join-Path $Project ".gitignore"
 $hasIgnore = (Test-Path $gi) -and (Select-String -Path $gi -Pattern "^/?\.runlogs/?$" -Quiet)
 if (-not $hasIgnore) { Add-Content -Path $gi -Value ".runlogs/" ; Write-Host "Added .runlogs/ to .gitignore." }

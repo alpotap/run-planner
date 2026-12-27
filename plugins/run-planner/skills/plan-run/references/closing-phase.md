@@ -68,6 +68,7 @@ The run's own reviewer. It runs after everything else has been built and tested,
 ```
 
 - The adversary is on Opus because its value is judgement. Everything it fixes is small, and everything else is written down.
+- Use `opus-5.5` for it when the run's subject is one that [task-writing.md](task-writing.md#56-or-55) pins to 5.5: the adversary reads all of the run's code, so it meets the subject even if only one task did.
 - Copy the standing rules into the task. Do not just point to `PROJECT.md`: the task text is what the session sees first.
 - If the run has more than about 40 changed files, split it into one adversary task per repository or area, each with its own path filter (`git diff ... -- <paths>`).
 

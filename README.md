@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blue.svg)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-1.7.1-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
+[![Version](https://img.shields.io/badge/version-1.8.0-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#requirements)
 [![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE.svg)](#requirements)
 [![GitHub stars](https://img.shields.io/github/stars/alpotap/run-planner?style=flat&logo=github)](https://github.com/alpotap/run-planner/stargazers)
@@ -174,6 +174,8 @@ It is PowerShell, like the rest of the runner, so it needs nothing beyond what t
 
 4. In each project that already uses run-planner, ask Claude to plan the next run. The planning session sees the newer version and reinstalls `tools/run-planner/`. It never overwrites `runs/runner.json` or `runs/PROJECT.md`.
 
+**Moving a project to the 5.6 models (1.8.0):** projects set up earlier have the 5.5 ids in `runs/runner.json`, and they stay on 5.5 until those entries are removed. The planning session offers to do it. Sonnet 5.6 and Opus 5.6 need Claude Code 2.1.354 or later, and Opus 5.6 needs 30-day data retention.
+
 ### User skills or single-project install
 
 Pull the latest repository, then replace the skill folder you copied (`~/.claude/skills/run-planner` or `.claude/skills/plan-run`) with `plugins/run-planner/skills/plan-run`. Restart Claude Code, then do step 4 above.
@@ -202,7 +204,7 @@ Projects keep their `tools/run-planner/` and `runs/`. They still run without the
 
 | What                                    | Where                                                                |
 | --------------------------------------- | -------------------------------------------------------------------- |
-| Model IDs (next generation)             | `runs/runner.json` → `models`, or defaults in `scripts/run_plan.ps1.txt` |
+| Model IDs (defaults: Haiku 5.5, Sonnet 5.6, Opus 5.6) | `runs/runner.json` → `models`, e.g. `{ "opus": "claude-opus-5-5" }`; per-task with `**Model: sonnet-5.5**` |
 | Effort per model (Sonnet = `low`)       | `runs/runner.json` → `effort`; per-task with `**Effort: medium**`    |
 | Sibling repos a task may edit           | `runs/runner.json` → `addDirs` (relative paths, e.g., `"../engine"`) |
 | Tools installed but off `PATH`          | `runs/runner.json` → `pathAdd`                                       |

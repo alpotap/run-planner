@@ -38,6 +38,7 @@ Read by the run-planner skill at the start of every planning session. Tasks neve
 
 ## 4. Environment facts
 
+- Models: <checked in step 0: Opus 5.6 and Sonnet 5.6 both available, or which one is not and why>
 - <none yet>
 
 ## 5. Known failing tests

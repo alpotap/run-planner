@@ -35,11 +35,15 @@ Do this every time, before the first planning step. It is quick when the project
 
 3. **`runs/runner.json`.** List sibling repositories that tasks edit in `addDirs` (relative paths, for example `"../engine"`), and tool directories that headless shells cannot find in `pathAdd`. Leave models and effort at their defaults unless the owner says otherwise.
 
+   **Pinned models.** Projects set up before version 1.8.0 have the 5.5 ids written under `models`, and those win over the runner's 5.6 defaults. If `sonnet` or `opus` is pinned there and `PROJECT.md` gives no reason, ask the owner: "Move Sonnet and Opus to 5.6?" (recommended: yes, at the same price). On yes, remove those entries. On no, record the reason in `PROJECT.md` section 4.
+
 4. **Deferred documentation.** If `runs/DOCS_BACKLOG.md` has `open` rows, raise them with D1: see [Deferred documentation](#deferred-documentation).
 
 5. **Issue tracking.** If `runs/PROJECT.md` has no `9. Issue tracking` section, ask the owner whether to promote what runs leave open to GitHub Issues, and record the answer there. If any `runs/*/ISSUES_PENDING.md` exists, create those issues now. See [references/issue-tracking.md](references/issue-tracking.md).
 
 6. **Environment baseline.** Run the project's test command and linter once, from a fresh shell, exactly as `PROJECT.md` writes them, before planning any task. Fix what is missing (a test dependency, a tool on the path) now, while the owner is present, and record it under Environment facts. Record the baseline result (for example "62 passed") under Known failing tests. A run whose test command cannot start fails every task's Verify.
+
+   **Models.** Unless `PROJECT.md` section 4 already records it, check once that the account can use the 5.6 models the run needs: `claude -p "Reply OK" --model claude-opus-5-6 --output-format json`, and the same for `claude-sonnet-5-6`. The call must succeed, and `modelUsage` in the output must name that model, because a restricted model can be replaced silently. If one is not available, point its alias at 5.5 in `runner.json` and record why: [references/task-writing.md](references/task-writing.md#56-or-55).
 
 7. **Earlier planning guides.** If the project has an older hand-written guide (for example `runs/PLANNING_GUIDE.md`), move its project-specific facts into `PROJECT.md` and replace its body with a pointer to this skill. Ask before deleting anything.
 
@@ -73,7 +77,7 @@ Do this every time, before the first planning step. It is quick when the project
 
 7. **Phases and tasks.**
    - Group the work by dependency, not by topic: contract before the code that uses it, data model before screens.
-   - Write each task: [references/task-writing.md](references/task-writing.md). That file covers the template, sizes, the **model choice (Haiku, Sonnet or Opus)** and the rules that keep a task cheap.
+   - Write each task: [references/task-writing.md](references/task-writing.md). That file covers the template, sizes, the **model choice (Haiku, Sonnet or Opus, and when to use 5.5 instead of 5.6)** and the rules that keep a task cheap.
    - End with the closing phase: [references/closing-phase.md](references/closing-phase.md). That is the regression gate, the walkthrough if users see changes, the **adversary check**, the documentation task if D1 is yes, and the **issue promotion** task if issue tracking is on.
    - Lay out `PLAN.md` as [references/plan-format.md](references/plan-format.md) describes.
 

@@ -6,6 +6,7 @@
 - [Heading and metadata lines](#heading-and-metadata-lines)
 - [Sizes](#sizes)
 - [Choosing the model](#choosing-the-model)
+- [5.6 or 5.5](#56-or-55)
 - [Haiku-ready tasks](#haiku-ready-tasks)
 - [Cheap tasks](#cheap-tasks)
 - [Other rules](#other-rules)
@@ -34,8 +35,8 @@ The runner sends the whole task section to the session, with the plan's `## Rule
 - Add ` (ATTENDED)` when the owner should look at the result: screens, visual style, measurements.
 - Metadata goes in bold `**Key: value**` pairs, on one line or several, before the first bullet:
   - `**Size: S|M|L**`, required.
-  - `**Model: haiku|sonnet|opus**`, required (see [Choosing the model](#choosing-the-model)).
-  - `**Effort: low|medium|high**`, optional. It overrides the model's default effort from `runs/runner.json` (Sonnet: low; Haiku: medium; Opus: the model's own default). Use `**Effort: medium**` on a Sonnet task that is tricky but does not need Opus.
+  - `**Model: haiku|sonnet|opus**`, required (see [Choosing the model](#choosing-the-model)). A plain name is the current generation. `**Model: sonnet-5.5**` or `**Model: opus-5.5**` pins the previous one, for the reasons in [5.6 or 5.5](#56-or-55) only.
+  - `**Effort: low|medium|high**`, optional. It overrides the model's default effort from `runs/runner.json` (Sonnet: low; Haiku: medium; Opus: the model's own default). A pinned version uses its family's effort. Use `**Effort: medium**` on a Sonnet task that is tricky but does not need Opus.
   - `**Tools: ...**`, optional. Name the tools the task needs, comma-separated. Each named tool is pre-approved, so a headless session does not get the call refused. Without the line the session gets the lean set (Bash, PowerShell, Read, Edit, Write, Grep, Glob).
     - `**Tools: Browser**` adds the browser (the MCP server in `runs/browser-mcp.json`, Playwright by default) for that task only. Use it for any task that opens a page, clicks, fills a form or reads a rendered UI. Its tool definitions are re-sent on every turn, so it is never added to a task that does not need it.
     - `**Tools: Read,Edit,Grep,mcp__<server>__<tool>**` names a built-in or an MCP tool. An MCP server must be declared in a config the runner loads, so ask the owner before naming one that is not the browser.
@@ -60,13 +61,45 @@ The runner sends the whole task section to the session, with the plan's `## Rule
 | Model                          | Use it for                                                                                                                                                                                                                                                                                   | Default effort       |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | **haiku** (Haiku 5.5)          | S tasks and small M tasks whose plan spells out every file, the function to change and the expected result: the exact file, an anchor, and the exact new text or a mechanical rule. Up to about three files and one Verify command. CSS changes, labels and strings, config values, renames, adding an entry to a list or registry, updating a test table, a `.gitignore`, a single-file route or UI change with its test. No design judgement left. | **medium**           |
-| **sonnet** (Sonnet 5.5)        | The default. M and most L tasks: ordinary features, migrations, tests, documentation text, the gate, the walkthrough.                                                                                                                                                                    | **low**              |
-| **opus** (Opus 5.5)            | Security-critical work (auth, permissions, row-level security, tokens, secrets, tenant isolation, payments, anything with an abuse surface); cross-cutting design where the plan leaves real judgement; **the adversary check**.                                                          | model default        |
+| **sonnet** (Sonnet 5.6)        | The default. M and most L tasks: ordinary features, migrations, tests, documentation text, the gate, the walkthrough.                                                                                                                                                                    | **low**              |
+| **opus** (Opus 5.6)            | Security-critical work (auth, permissions, row-level security, tokens, secrets, tenant isolation, payments, anything with an abuse surface); cross-cutting design where the plan leaves real judgement; **the adversary check**.                                                          | model default        |
 
 - Sonnet runs at **low** effort by default. It uses about half the tokens of high effort for a small loss in quality. That trade is right for well-specified tasks, and the planner's job is to make every task well specified.
 - When in doubt between Haiku and Sonnet, ask: "Could a careful junior developer do this from the task text alone, without opening anything but the named lines?" Yes means Haiku.
 - Haiku is weaker on long chains of steps. Keep these on **Sonnet**, even when each step is simple: a migration that touches several files, rebuilding containers, browser walkthroughs, the test gate, and screenshot tooling. A task with more than about three files or more than one Verify command is Sonnet's.
 - When in doubt between Sonnet and Opus, ask: "Would a subtle mistake here leak data, let someone in, or corrupt stored data?" Yes means Opus.
+
+## 5.6 or 5.5
+
+Choose the family first (Haiku, Sonnet or Opus), then the generation. **5.6 is the default** for Sonnet and Opus. Haiku has no 5.6: `haiku` is Haiku 5.5.
+
+**For the whole project**, set the alias in `runs/runner.json` (`"models": { "opus": "claude-opus-5-5" }`) and keep writing plain names in the tasks:
+
+| Situation                                                                                   | Setting                    |
+| ------------------------------------------------------------------------------------------- | -------------------------- |
+| The organisation has zero data retention and is not approved for Opus 5.6, which needs 30-day retention. Sonnet 5.6 does not. | `opus` → `claude-opus-5-5` |
+| The organisation or cloud platform does not offer a 5.6 model                              | that alias → its 5.5 id    |
+| Claude Code is older than 2.1.354 and cannot be updated                                    | both → their 5.5 ids       |
+
+**For one task**, pin the version on its `Model:` line, and give the reason in the task's first bullet ("Sonnet 5.5: the module is a sequence-alignment library"):
+
+| The task's subject                                                                          | Model                      |
+| ------------------------------------------------------------------------------------------- | -------------------------- |
+| Biology or life sciences: the 5.6 safety checks decline more of this legitimate work        | `sonnet-5.5` or `opus-5.5` |
+| Research in cryptography, mathematics or theoretical computer science                       | `sonnet-5.5`; `opus-5.5` if it needs Opus (declines less than Opus 5.6, but still can) |
+| Building or training large language models (for example pretraining research)               | `opus-5.5` instead of `opus` |
+| Opus reading many documents for a long answer, where the reading would dominate the cost     | `opus-5.5`: Opus 5.6 can read more than the task needs |
+
+A declined request can stop the task or move its session to another model halfway, with nobody there to notice. Pinning avoids that; it is not a way to get work done that both generations refuse.
+
+These are **not** reasons for 5.5:
+
+- **Cost.** The prices are the same. A cheaper task is a smaller family, a lower effort or a better-specified task.
+- **A simple task.** That is Haiku's, or Sonnet's at low effort.
+- **Ordinary use of cryptography** (hashing passwords, TLS, signing tokens), or calling a model's API. That is normal code.
+- **Security work.** Both generations check it. It stays on `opus`.
+
+Effort levels do not mean the same amount of thinking in both generations. Sonnet's **low** was chosen on 5.5, so treat it as a starting point on 5.6: if a run's Sonnet tasks come back blocked by the runner's Verify, use `**Effort: medium**` for similar tasks in the next plan.
 
 ## Haiku-ready tasks
 
