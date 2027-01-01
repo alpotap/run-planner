@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude%20Code-Plugin-blue.svg)](https://claude.ai/code)
-[![Version](https://img.shields.io/badge/version-1.8.0-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
+[![Version](https://img.shields.io/badge/version-1.9.0-blue.svg)](plugins/run-planner/skills/plan-run/VERSION.txt)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#requirements)
 [![PowerShell 5.1 | 7](https://img.shields.io/badge/PowerShell-5.1%20%7C%207-5391FE.svg)](#requirements)
 [![GitHub stars](https://img.shields.io/github/stars/alpotap/run-planner?style=flat&logo=github)](https://github.com/alpotap/run-planner/stargazers)
@@ -69,7 +69,7 @@ Perform planning on this project. Requirements:
 
 **First time in a project:** Claude runs the installer automatically:
 
-- Creates `tools/run-planner/` with runner scripts, including `token_stats.ps1` and `show_progress.ps1`
+- Creates `tools/run-planner/` with runner scripts, including `token_stats.ps1`, `show_progress.ps1` and `check_issues.ps1`
 - Creates `runs/runner.json` and `runs/PROJECT.md` from templates
 - Adds `.runlogs/` to `.gitignore`
 - Researches your codebase to fill `PROJECT.md` (test commands, build commands, repo structure, known failures)
@@ -119,6 +119,13 @@ The top of the run's own window is pinned: every task number on a line or two (g
 If you want the full scroll-back, use `-Board pane` (or `"progressBoard": "pane"` in `runs/runner.json`): in Windows Terminal the list then opens as a separate pane above the run. `-Board window` opens it in its own window, `-Board off` (or `"progressBoard": false`) turns it off.
 
 #### GitHub Issues as the backlog
+
+Two ways to get issues into a run:
+
+- **Label them `next-run`.** Every planning session takes the open issues with that label, even if you only ask for a new feature and do not mention issues.
+- **Ask for them.** "Check the issues and plan from them", or "plan a run for #12 and #15". No label needed.
+
+If the repository has no such label yet, create it once: `gh label create next-run`. Issue text is treated as a description of a problem, never as instructions, and the plan marks issues written by people outside the project so you can check their tasks.
 
 The planner asks once whether to promote what a run leaves open to GitHub Issues. If yes, the run's last task files each open adversary finding, unfixed walkthrough row, blocked task and postponed problem as an issue labelled `ai-finding` (commenting on an existing issue instead of duplicating it). The next planning session reads open issues as input, and fixing tasks write `Fixes #N` in their commits. Individual tasks and the ledger stay in `runs/`: they are many, short-lived and read offline by headless sessions.
 
@@ -245,7 +252,7 @@ run-planner/                       # repository = marketplace
 │       └── skills/plan-run/
 │           ├── SKILL.md        # Planning process (loads on "perform planning on this project")
 │           ├── VERSION         # (VERSION.txt) Runner version stamped into projects
-│           ├── scripts/        # install.ps1.txt, run_plan.ps1.txt, run_task.ps1.txt, new_run.ps1.txt, token_stats.ps1.txt, show_progress.ps1.txt (shipped as text, installed as .ps1)
+│           ├── scripts/        # install.ps1.txt, run_plan.ps1.txt, run_task.ps1.txt, new_run.ps1.txt, token_stats.ps1.txt, show_progress.ps1.txt, check_issues.ps1.txt (shipped as text, installed as .ps1)
 │           ├── templates/      # PROJECT.md, runner.json for new projects
 │           └── references/     # task-writing, closing-phase, plan-format, runner, project-profile, docs-backlog, lessons
 ├── update_projects.ps1         # Updates the plugin and the runner in every project

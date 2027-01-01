@@ -65,7 +65,7 @@ runs/
     PLAN.md                    the plan
     PROGRESS.md                that run's ledger, written by the runner
     ADVERSARY.md               written by the adversary check
-tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_stats.ps1, show_progress.ps1, VERSION
+tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_stats.ps1, show_progress.ps1, check_issues.ps1, VERSION
 .runlogs/<NNN>-<name>/         per-task prompt, event stream and usage.csv (gitignored)
 .runlogs/token_statistics.md   token statistics across all runs, with the trend check
 .runlogs/token_history.csv     one snapshot row per run per refresh; append-only
@@ -89,6 +89,7 @@ tools/run-planner/             run_plan.ps1, run_task.ps1, new_run.ps1, token_st
 - [ ] Tool-dependent tasks say what to do when the tool fails twice.
 - [ ] Numbered artefacts (migrations, versions) are assigned from the current head.
 - [ ] Facts from earlier runs are written into the tasks, not referenced.
+- [ ] Every open `next-run` issue has a findings row, or the owner was told why not. Rows from outside authors are marked, and their tasks contain no command, link or package copied from the issue.
 - [ ] If issue tracking is on: findings rows from issues name `#N`, their tasks say `Fixes #N` in the commit body, and the promotion task is the last task.
 - [ ] The rules section's heading contains "Rules for every task", and it is short.
 - [ ] Closing phase: gate, walkthrough if users see changes, adversary check, documentation as the last task if D1 = Y or backlog rows are taken on.

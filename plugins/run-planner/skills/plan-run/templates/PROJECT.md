@@ -63,4 +63,5 @@ Read by the run-planner skill at the start of every planning session. Tasks neve
 - Promote findings to GitHub Issues: <yes / no, asked in step 0>
 - Repository: <owner/name, default the origin remote>
 - Label: ai-finding
+- Next-run label: next-run (open issues with it go into the next plan, always)
 - Extra labels by kind: adversary, walkthrough, blocked, postponed

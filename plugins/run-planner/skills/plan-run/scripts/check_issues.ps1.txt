@@ -1,0 +1,54 @@
+param(
+  # The run folder under runs/ (name or path).
+  [Parameter(Mandatory=$true)][string]$Run,
+  # The project root. Default: two levels above this script (tools/run-planner/ -> project).
+  [string]$Repo = ""
+)
+
+# run-planner: checks runs/<run>/ISSUES.md, the record of the issue promotion task. Every row must
+# hold the full URL of an issue that exists, or say "skipped". Only reads from GitHub.
+#
+#   .\tools\run-planner\check_issues.ps1 -Run 007-fixes
+#
+# Exit codes: 0 every row checks out; 1 something is missing or wrong.
+
+$ErrorActionPreference = "Stop"
+if (-not $Repo) { $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
+$name = Split-Path $Run.TrimEnd("/", "\") -Leaf
+$file = Join-Path $Repo "runs\$name\ISSUES.md"
+if (-not (Test-Path -LiteralPath $file)) { Write-Host "runs/$name/ISSUES.md does not exist."; exit 1 }
+$lines = @(Get-Content -LiteralPath $file -Encoding UTF8)
+
+# Data rows: table lines after a separator line (| --- | --- |).
+$rows = @(); $inTable = $false
+foreach ($l in $lines) {
+  if ($l -match "^\s*\|[\s:|-]+\|\s*$") { $inTable = $true }
+  elseif ($l -notmatch "^\s*\|") { $inTable = $false }
+  elseif ($inTable) { $rows += $l.Trim() }
+}
+if ($rows.Count -eq 0) {
+  if ($lines -match "^\s*No open items\.?\s*$") { Write-Host "No open items to file."; exit 0 }
+  Write-Host "ISSUES.md has no table rows. Write one row per item, or the line 'No open items.'"; exit 1
+}
+
+$bad = 0; $seen = @{}; $skipped = 0
+foreach ($r in $rows) {
+  $urls = @([regex]::Matches($r, "https://github\.com/[\w.-]+/[\w.-]+/issues/\d+") | ForEach-Object { $_.Value })
+  if ($urls.Count -eq 0) {
+    if ($r -match "(?i)\bskipped\b") { $skipped++ } else { $bad++; Write-Host "No issue URL and not skipped: $r" }
+    continue
+  }
+  foreach ($u in $urls) {
+    if ($seen.ContainsKey($u)) { continue }
+    $seen[$u] = $true
+    # Windows PowerShell turns native stderr into an error under "Stop".
+    $ErrorActionPreference = "Continue"
+    $title = (& gh issue view $u --json title --jq .title 2>&1 | Out-String).Trim(); $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($code -ne 0) { $bad++; Write-Host "${u}: $title" }
+    elseif ($title -match "[A-Z]:/(Program Files/)?Git/") { $bad++; Write-Host "${u}: title mangled by Git Bash: $title" }
+  }
+}
+Write-Host "$($rows.Count) row(s): $($seen.Count) issue(s) checked, $skipped skipped, $bad problem(s)."
+if ($bad) { exit 1 }
+exit 0
